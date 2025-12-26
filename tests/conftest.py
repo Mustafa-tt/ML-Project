@@ -27,3 +27,7 @@ def _csv_data(test_datasets_path):
 def _parquet_data(test_datasets_path):
     # test_datasets_path fixture'ını bağımlılık olarak ekledik
     return pd.read_parquet(test_datasets_path / "test.parquet")
+
+@pytest.fixture
+def _empty_csv_data(test_datasets_path):
+    return pd.read_csv(test_datasets_path / "test_empty.csv")
