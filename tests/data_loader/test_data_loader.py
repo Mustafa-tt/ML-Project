@@ -13,13 +13,20 @@ def data_loader():
     [
         pytest.param("test.csv", "_csv_data", id="CSV file"),
         pytest.param("test.parquet", "_parquet_data", id="Parquet file"),
+        pytest.param("test_empty.csv", "_empty_csv_data", id="Empty CSV file"),
     ]
 )
 def test_load_data_with_valid_file(data_loader, test_datasets_path, request, file_name, expected_data):
     file_path = test_datasets_path / file_name
-    data = data_loader.load_data(file_path)
     expected_df = request.getfixturevalue(expected_data)
-    pd.testing.assert_frame_equal(data, expected_df)
+
+    if expected_df.empty:
+        with pytest.raises(ValueError, match="The data file is empty."):
+            data=data_loader.load_data(file_path)
+    else:
+        data=data_loader.load_data(file_path)
+        assert isinstance(data, pd.DataFrame)
+        pd.testing.assert_frame_equal(data, expected_df)
 
 # Expected Error Messages -1-
 @pytest.mark.parametrize("extension,file_name" ,[
@@ -40,19 +47,19 @@ def  test_check_if_file_extension_throws_error_for_unsupported(data_loader,file_
 
 
 @pytest.mark.parametrize(
-    "invalid_path_input,error_type,error_message_match_template",
+    "invalid_path_input , error_type , error_message_match_template",
     [
         pytest.param(
             123,
             TypeError,
-            "The file path must be a string or a pathlib.Path object, but got type: <class 'int'>.",
-            id="Non-string/non-Path input",
+            "Invalid file path type: <class 'int'>. Expected str or Path.", 
+            id="invalid type",
         ),
         pytest.param(
             "non_existing_file.csv",
             FileNotFoundError,
-            "The file at path '{path}' does not exist.",
-            id="Non-existing file path",
+            "The specified file was not found: {path}.",
+            id="file path not found",
         ),
     ]
 )
